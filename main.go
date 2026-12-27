@@ -1,14 +1,22 @@
 package main
 
 import (
+	"context"
 	"fmt"
-	businescore "mainstudy/busines_core"
+	"mainstudy/database"
 	"mainstudy/netcore"
+	"os"
 )
 
 func main() {
-	company := businescore.NewCompany()
-	HTTPHandler := netcore.NewHTTPHandlers(company)
+	conn := os.Getenv("CONN_STRING")
+	Pool, err := database.NewPool(context.Background(), conn)
+	if err != nil {
+		fmt.Println("Failed to create pool:", err)
+		return
+	}
+	data := database.NewCompanyDAO(Pool)
+	HTTPHandler := netcore.NewHTTPHandlers(data, context.Background())
 	HTTPServer := netcore.NewHTTPServer(HTTPHandler)
 	if err := HTTPServer.StartServer(); err != nil {
 		fmt.Println("Server No Connect")

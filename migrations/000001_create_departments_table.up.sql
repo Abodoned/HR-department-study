@@ -1,0 +1,5 @@
+CREATE TABLE Employees (
+	ID SERIAL PRIMARY KEY,
+	FullName TEXT NOT NULL,
+	Position TEXT NOT NULL
+);

@@ -1,4 +1,10 @@
-service-run: 
-	go run main.go
-run-http-app:
-	docker run -p 9091:9091 -d study-company
+include .env
+export
+migrate-up:
+	migrate -path migrations -database $(CONN_STRING) up
+migrate-down:
+	migrate -path migrations -database $(CONN_STRING) down
+service-deploy:
+	docker compose up -d 
+service-stop:
+	docker compose down
