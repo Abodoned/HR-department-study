@@ -1,19 +1,23 @@
 package netcore
 
 import (
+	"context"
 	"encoding/json"
-	"errors"
-	businescore "mainstudy/busines_core"
+	"mainstudy/database"
 	"net/http"
 	"strconv"
 )
 
 type HTTPHandlers struct {
-	CoreCompany *businescore.Company
+	DaoCompany *database.CompanyDAO
+	ctx        context.Context
 }
 
-func NewHTTPHandlers(core *businescore.Company) *HTTPHandlers {
-	return &HTTPHandlers{CoreCompany: core}
+func NewHTTPHandlers(dao *database.CompanyDAO, ctx context.Context) *HTTPHandlers {
+	return &HTTPHandlers{
+		DaoCompany: dao,
+		ctx:        ctx,
+	}
 }
 
 func (h *HTTPHandlers) HandlerNewEmploye(w http.ResponseWriter, r *http.Request) {
@@ -22,7 +26,11 @@ func (h *HTTPHandlers) HandlerNewEmploye(w http.ResponseWriter, r *http.Request)
 		WriteError(w, err, 400)
 		return
 	}
-	newEmploye := h.CoreCompany.NewEmploy(tempEmployeDTO.Name, tempEmployeDTO.Position)
+	newEmploye, err := h.DaoCompany.InsertNewEmployee(tempEmployeDTO.Name, tempEmployeDTO.Position, h.ctx)
+	if err != nil {
+		WriteError(w, err, http.StatusBadGateway)
+		return
+	}
 	WriteResponse(w, newEmploye, 201)
 }
 func (h *HTTPHandlers) HandlerDeleteEmploye(w http.ResponseWriter, r *http.Request) {
@@ -41,17 +49,17 @@ func (h *HTTPHandlers) HandlerDeleteEmploye(w http.ResponseWriter, r *http.Reque
 		http.Error(w, "invalid id", http.StatusBadRequest)
 		return
 	}
-	if err := h.CoreCompany.DeleteEmploy(id); err != nil {
-		if errors.Is(err, businescore.ErrorEmployeNotFound) {
-			http.Error(w, "not found", http.StatusNotFound)
-			return
-		}
-		http.Error(w, "internal error", http.StatusInternalServerError)
+	if err := h.DaoCompany.DeleteEmployee(h.ctx, id); err != nil {
+		WriteError(w, err, http.StatusBadGateway)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 func (h *HTTPHandlers) HandlerShowAllEmploye(w http.ResponseWriter, r *http.Request) {
-	Emloyes := h.CoreCompany.ShowAllEmploy()
+	Emloyes, err := h.DaoCompany.GetAllEmployees(h.ctx)
+	if err != nil {
+		WriteError(w, err, http.StatusBadGateway)
+		return
+	}
 	WriteResponse(w, Emloyes, 200)
 }
